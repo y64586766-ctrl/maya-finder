@@ -1,0 +1,24 @@
+name: FINDER
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - name: Build
+        run: |
+          unzip -o finder.zip -d project
+          if [ -f ips.txt ]; then cp ips.txt project/app/src/main/assets/ips.txt; fi
+          cd project
+          gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../maya-finder.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "finder-${{ github.run_id }}" maya-finder.apk --title "Maya Finder" --notes ""
